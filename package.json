@@ -1,0 +1,22 @@
+{
+  "name": "ai-privacy-license-extension",
+  "version": "1.0.0",
+  "description": "AI Privacy License Auditor & Generator Chrome Extension",
+  "type": "module",
+  "scripts": {
+    "build": "echo 'Build process would go here. For now, extension can be loaded as-is.'",
+    "test": "echo 'Tests would go here'"
+  },
+  "keywords": [
+    "chrome-extension",
+    "ai-privacy",
+    "license",
+    "governance",
+    "chrome-ai-apis"
+  ],
+  "author": "",
+  "license": "MIT",
+  "devDependencies": {},
+  "dependencies": {}
+}
+

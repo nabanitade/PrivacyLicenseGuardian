@@ -1,0 +1,582 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AI Privacy License Auditor</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <div class="container">
+    <!-- Header -->
+    <header class="header">
+      <h1>🛡️ AI Privacy License</h1>
+      <p class="subtitle">Audit • Analyze • Generate</p>
+      <!-- API Status Indicator -->
+      <div id="api-status-indicator" style="margin-top: 8px; padding: 8px 12px; border-radius: 6px; font-size: 11px; text-align: center; background: #f5f5f5; color: #666;">
+        <span id="api-status-text">Checking AI API status...</span>
+        <div id="api-status-help" style="margin-top: 6px; font-size: 10px; display: none;"></div>
+      </div>
+    </header>
+
+    <!-- User Mode Selector -->
+    <div class="mode-selector" style="padding: 12px; background: #f5f5f5; border-radius: 8px; margin-bottom: 12px;">
+      <div style="display: flex; gap: 8px; justify-content: center;">
+        <button id="visitor-mode-btn" class="mode-btn active" data-mode="visitor">
+          👤 Visitor Mode
+        </button>
+        <button id="owner-mode-btn" class="mode-btn" data-mode="owner">
+          🏢 Owner Mode
+        </button>
+      </div>
+      <p id="mode-description" style="text-align: center; font-size: 12px; color: #666; margin-top: 8px;">
+        Browse any site → See privacy score & plain-English explanations
+      </p>
+    </div>
+
+    <!-- Tabs -->
+    <div class="tabs">
+      <button class="tab-button active" data-tab="audit" id="tab-audit">Audit</button>
+      <button class="tab-button" data-tab="generate" id="tab-generate">Generate</button>
+      <button class="tab-button" data-tab="learn">Learn</button>
+    </div>
+
+    <!-- Audit Tab -->
+    <div id="audit-tab" class="tab-content active">
+      <!-- Visitor Mode View -->
+      <div id="visitor-view" class="visitor-view">
+        <div class="section">
+          <button id="scan-button" class="btn btn-primary">
+            <span class="icon">🔍</span>
+            Scan This Page
+          </button>
+        </div>
+        
+        <!-- Privacy Score Display -->
+        <div id="privacy-score-card" class="privacy-score-card hidden" style="margin: 16px 0; padding: 16px; border-radius: 8px; text-align: center;">
+          <div id="privacy-score-value" style="font-size: 48px; font-weight: bold; margin-bottom: 8px;">--</div>
+          <div id="privacy-score-label" style="font-size: 14px; color: #666;">Privacy Score</div>
+          <div id="privacy-score-badge" style="margin-top: 8px; padding: 4px 12px; border-radius: 12px; display: inline-block;"></div>
+        </div>
+
+        <!-- Plain-English Explanation -->
+        <div id="plain-explanation" class="plain-explanation hidden" style="
+          margin: 20px 0;
+          padding: 24px;
+          background: linear-gradient(135deg, #ffffff 0%, #f8f9ff 50%, #ffffff 100%);
+          border-radius: 16px;
+          border: 1px solid #e5e7eb;
+          box-shadow: 0 4px 12px rgba(102, 126, 234, 0.08), 0 2px 4px rgba(0, 0, 0, 0.04);
+        ">
+          <div style="
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 24px;
+            padding-bottom: 18px;
+            border-bottom: 3px solid #667eea;
+          ">
+            <div style="
+              width: 40px;
+              height: 40px;
+              background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+              border-radius: 10px;
+              display: flex;
+              align-items: center;
+              justify-content: center;
+              font-size: 22px;
+              box-shadow: 0 2px 8px rgba(102, 126, 234, 0.3);
+            ">📖</div>
+            <h3 style="
+              margin: 0;
+              color: #667eea;
+              font-size: 20px;
+              font-weight: 700;
+              letter-spacing: -0.3px;
+            ">Plain-English Explanation</h3>
+          </div>
+          <div id="plain-explanation-content" style="
+            line-height: 1.8;
+            color: #374151;
+            font-size: 14px;
+          "></div>
+        </div>
+
+        <!-- Red Flags -->
+        <div id="red-flags" class="red-flags hidden" style="margin: 16px 0; padding: 16px; background: #fee; border-radius: 8px; border: 2px solid #fcc;">
+          <h3 style="margin-top: 0; color: #c33;">⚠️ Concerns Detected</h3>
+          <div id="red-flags-content" style="line-height: 1.6;"></div>
+        </div>
+      </div>
+
+      <!-- Owner Mode View -->
+      <div id="owner-view" class="owner-view hidden">
+        <!-- Detailed Audit Results (Owner Mode) -->
+        <div id="audit-results-owner" class="results hidden" style="margin-top: 20px;">
+          <div class="result-card">
+            <h3>Detailed Audit Results</h3>
+            <div id="audit-content-owner"></div>
+          </div>
+        </div>
+        
+        <div class="section" style="margin-top: 20px; padding-top: 20px; border-top: 2px solid #eee;">
+          <button id="generate-governance-btn" class="btn btn-primary" style="width: 100%;">
+            <span class="icon">✨</span>
+            Generate Governance for My Site
+          </button>
+          <p style="text-align: center; font-size: 12px; color: #666; margin-top: 8px;">
+            Analyzes current site content and generates privacy policy + AI Privacy License
+          </p>
+        </div>
+
+        <!-- Governance Results -->
+        <div id="governance-results" class="governance-results hidden">
+          <div class="result-card">
+            <h3>Generated Governance Documents</h3>
+            <div id="governance-content"></div>
+          </div>
+        </div>
+      </div>
+
+      <div id="audit-loading" class="loading hidden">
+        <div class="spinner"></div>
+        <p>Analyzing page content...</p>
+      </div>
+    </div>
+
+    <!-- Generate Tab -->
+    <div id="generate-tab" class="tab-content">
+      <div style="text-align: center; margin-bottom: 32px;">
+        <h2 style="font-size: 28px; font-weight: 700; margin-bottom: 12px; color: #1f2937; letter-spacing: -0.5px;">Free License Builder</h2>
+        <p style="font-size: 16px; color: #6b7280; margin: 0;">Create & enforce your custom AI Privacy License™</p>
+      </div>
+      
+      <div class="form-section">
+        <div class="form-group">
+          <label for="dataOwnerName">Data Owner Name *</label>
+          <div class="field-description">Makes accountability and attribution clear — essential for enforcement</div>
+          <input type="text" id="dataOwnerName" placeholder="Individual, Team, or Company name">
+          <span class="tooltip" data-tooltip="Identifies who legally owns the data for accountability and enforcement purposes">ℹ️</span>
+          <div class="ai-fill-container">
+            <div class="ai-fill-label">Describe your scenario</div>
+            <textarea class="ai-fill-textarea" id="ai-fill-dataOwnerName" placeholder="e.g., I'm a freelance blogger writing about tech trends, or We're a healthcare company managing patient records"></textarea>
+            <button class="ai-fill-button" data-field="dataOwnerName" data-type="text">
+              <span class="ai-fill-icon">🤖</span>
+              Let AI Fill for Me
+            </button>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="doNotTrainFlag">Do Not Train Flag *</label>
+          <div class="field-description">The 'digital fence' that follows your data after scraping</div>
+          <select id="doNotTrainFlag">
+            <option value="">Select digital fence protection</option>
+            <option value="strict">Strict - No AI training allowed</option>
+            <option value="research">Research only - Academic use</option>
+            <option value="unrestricted">Allow Unrestricted AI Training</option>
+          </select>
+          <span class="tooltip" data-tooltip="A machine-readable signal that tells AI systems not to train on your data. Like a digital fence, ensuring your boundaries are visible and respected across platforms">ℹ️</span>
+          <div class="ai-fill-container">
+            <div class="ai-fill-label">Describe your scenario</div>
+            <textarea class="ai-fill-textarea" id="ai-fill-doNotTrainFlag" placeholder="e.g., I want to completely block AI training on my creative work, or I'm okay with academic research but not commercial use"></textarea>
+            <button class="ai-fill-button">
+              <span class="ai-fill-icon">🤖</span>
+              Let AI Fill for Me
+            </button>
+          </div>
+        </div>
+
+        <div class="form-group" id="permittedModelsContainer" style="display: none;">
+          <label for="permittedModelsTypes">Permitted Model Types</label>
+          <div class="field-description">Which types of AI models are permitted to use this data (multiple selection allowed)</div>
+          <div class="checkbox-group">
+            <label><input type="checkbox" value="GPAI"> GPAI (Generic Purpose AI Models)</label>
+            <label><input type="checkbox" value="Task-Specific"> Task-Specific Model</label>
+            <label><input type="checkbox" value="Domain-Specific"> Domain-Specific Model</label>
+            <label><input type="checkbox" value="Embedding"> Embedding Model</label>
+            <label><input type="checkbox" value="Fine-Tuned"> Fine-Tuned Model</label>
+            <label><input type="checkbox" value="RAG-Based"> RAG-Based Model</label>
+          </div>
+          <div class="ai-fill-container">
+            <div class="ai-fill-label">Describe your scenario</div>
+            <textarea class="ai-fill-textarea" id="ai-fill-permittedModelsTypes" placeholder="e.g., I only want general-purpose models like GPT to use this, or Any type of AI model is okay"></textarea>
+            <button class="ai-fill-button">
+              <span class="ai-fill-icon">🤖</span>
+              Let AI Fill for Me
+            </button>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="licenseType">License Type *</label>
+          <div class="field-description">From open research to proprietary zero-train — programmable contracts for AI</div>
+          <select id="licenseType">
+            <option value="">Select programmable contract type</option>
+            <option value="do-not-train">AI Privacy License Do Not Train Edition</option>
+            <option value="train-only">AI Privacy License Train-Only Edition</option>
+            <option value="train-fine-tune">AI Privacy License Train + Fine-Tune Edition</option>
+            <option value="non-commercial">AI Privacy License Non-commercial Edition</option>
+            <option value="commercial">AI Privacy License Commercial Edition</option>
+            <option value="proprietary">AI Privacy License Proprietary Edition</option>
+            <option value="sensitive">AI Privacy License Sensitive Edition</option>
+          </select>
+          <span class="tooltip" data-tooltip="Sets the rules and defines what's allowed. Whether you want to fully block AI training or allow selective commercial use, License Type lets you customize permissions and restrictions for your data">ℹ️</span>
+          <div class="ai-fill-container">
+            <div class="ai-fill-label">Describe your scenario</div>
+            <textarea class="ai-fill-textarea" id="ai-fill-licenseType" placeholder="e.g., I'm sharing medical research data for academic use only, or I have proprietary code that should never be used for AI training"></textarea>
+            <button class="ai-fill-button">
+              <span class="ai-fill-icon">🤖</span>
+              Let AI Fill for Me
+            </button>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="commercialUse">Commercial Use *</label>
+          <div class="field-description">Protects against unauthorized monetization of crawled or extracted data</div>
+          <select id="commercialUse">
+            <option value="">Select monetization protection</option>
+            <option value="yes">Yes - Allow Commercial Use</option>
+            <option value="no">No - Prevent Monetization</option>
+            <option value="permission">Only with Permission</option>
+          </select>
+          <span class="tooltip" data-tooltip="Specifies whether your data can be used in profit-generating AI applications or services. Helps prevent unauthorized monetization">ℹ️</span>
+          <div class="ai-fill-container">
+            <div class="ai-fill-label">Describe your scenario</div>
+            <textarea class="ai-fill-textarea" id="ai-fill-commercialUse" placeholder="e.g., I don't want anyone making money from my data, or I'm fine with commercial use for AI products"></textarea>
+            <button class="ai-fill-button">
+              <span class="ai-fill-icon">🤖</span>
+              Let AI Fill for Me
+            </button>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="datasetDescription">Data Description *</label>
+          <div class="field-description">Adds transparency and context for AI use-case governance</div>
+          <textarea id="datasetDescription" rows="3" placeholder="Brief description of what the dataset includes"></textarea>
+          <span class="tooltip" data-tooltip="Provides essential context about your data's content, purpose, and intended use">ℹ️</span>
+          <div class="ai-fill-container">
+            <div class="ai-fill-label">Describe your scenario</div>
+            <textarea class="ai-fill-textarea" id="ai-fill-datasetDescription" placeholder="e.g., I have a blog about renewable energy with 200 articles, or I'm sharing customer review data from an e-commerce platform"></textarea>
+            <button class="ai-fill-button">
+              <span class="ai-fill-icon">🤖</span>
+              Let AI Fill for Me
+            </button>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="sensitivityLevel">Sensitivity Level *</label>
+          <div class="field-description">GDPR, HIPAA, DPDP? Covered at the metadata level</div>
+          <div class="multiselect">
+            <button type="button" class="multiselect-button" id="sensitivityButton">
+              Select sensitivity levels...
+            </button>
+            <div class="multiselect-dropdown" id="sensitivityDropdown">
+              <!-- Populated dynamically -->
+            </div>
+          </div>
+          <span class="tooltip" data-tooltip="Classifies your data according to relevant privacy and data protection laws such as GDPR, HIPAA, or India's DPDP">ℹ️</span>
+          <div class="ai-fill-container">
+            <div class="ai-fill-label">Describe your scenario</div>
+            <textarea class="ai-fill-textarea" id="ai-fill-sensitivityLevel" placeholder="e.g., I have patient medical records with names and diagnoses, or I'm sharing public blog posts with no personal information"></textarea>
+            <button class="ai-fill-button">
+              <span class="ai-fill-icon">🤖</span>
+              Let AI Fill for Me
+            </button>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="websiteUrl">Website URL for Hosting the Data (optional)</label>
+          <div class="field-description">Providing your website URL helps us generate guidance for including the license in your site's robots.txt file, HTTP headers, and metadata for proper attribution and discoverability</div>
+          <input type="url" id="websiteUrl" placeholder="https://example.com/dataset">
+          <span class="tooltip" data-tooltip="Helps generate guidance for including the license in your site's robots.txt file, HTTP headers, and metadata">ℹ️</span>
+          <div class="ai-fill-container">
+            <div class="ai-fill-label">Describe your scenario</div>
+            <textarea class="ai-fill-textarea" id="ai-fill-websiteUrl" placeholder="e.g., My blog is at techblog.com, or I host my dataset on GitHub at github.com/username/repo"></textarea>
+            <button class="ai-fill-button">
+              <span class="ai-fill-icon">🤖</span>
+              Let AI Fill for Me
+            </button>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="preClearanceForOutput">Pre-Clearance for Output</label>
+          <div class="field-description">Before your data powers the next AI model — you approve it</div>
+          <select id="preClearanceForOutput">
+            <option value="">Select pre-clearance requirement</option>
+            <option value="yes">Yes - Require Pre-approval</option>
+            <option value="no">No - Allow immediate use</option>
+          </select>
+          <span class="tooltip" data-tooltip="Before your data powers the next AI model — you approve it">ℹ️</span>
+          <div class="ai-fill-container">
+            <div class="ai-fill-label">Describe your scenario</div>
+            <textarea class="ai-fill-textarea" id="ai-fill-preClearanceForOutput" placeholder="e.g., I want final approval before any AI model trained on my data is released, or I'm okay with immediate use after training"></textarea>
+            <button class="ai-fill-button">
+              <span class="ai-fill-icon">🤖</span>
+              Let AI Fill for Me
+            </button>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="intendedUse">Intended Use</label>
+          <div class="field-description">Optional. Describe the expected or preferred use of this data (e.g., academic research, benchmarking, model evaluation).</div>
+          <textarea id="intendedUse" rows="2" placeholder="e.g., academic research, benchmarking, model evaluation"></textarea>
+          <span class="tooltip" data-tooltip="Optional. Describe the expected or preferred use of this data">ℹ️</span>
+          <div class="ai-fill-container">
+            <div class="ai-fill-label">Describe your scenario</div>
+            <textarea class="ai-fill-textarea" id="ai-fill-intendedUse" placeholder="e.g., This data should be used for medical research only, or I want it used for benchmarking AI models"></textarea>
+            <button class="ai-fill-button">
+              <span class="ai-fill-icon">🤖</span>
+              Let AI Fill for Me
+            </button>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label style="display: flex; align-items: flex-start; gap: 8px;">
+            <input type="checkbox" id="ndaRequired" style="margin-top: 4px;">
+            <div>
+              <div style="font-weight: 600;">NDA Required</div>
+              <div class="field-description" style="margin-top: 4px; margin-bottom: 0;">Turns scraped data into enforceable confidential assets</div>
+            </div>
+          </label>
+          <span class="tooltip" data-tooltip="Turns scraped data into enforceable confidential assets">ℹ️</span>
+          <div class="ai-fill-container">
+            <div class="ai-fill-label">Describe your scenario</div>
+            <textarea class="ai-fill-textarea" id="ai-fill-ndaRequired" placeholder="e.g., I have confidential trade secrets that need protection, or This is public data that doesn't need NDAs"></textarea>
+            <button class="ai-fill-button">
+              <span class="ai-fill-icon">🤖</span>
+              Let AI Fill for Me
+            </button>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label style="display: flex; align-items: flex-start; gap: 8px;">
+            <input type="checkbox" id="attributionRequired" style="margin-top: 4px;">
+            <div>
+              <div style="font-weight: 600;">Attribution Required</div>
+              <div class="field-description" style="margin-top: 4px; margin-bottom: 0;">Allows tracking and auditing of proper credits</div>
+            </div>
+          </label>
+          <span class="tooltip" data-tooltip="Allows tracking and auditing of proper credits">ℹ️</span>
+          <div class="ai-fill-container">
+            <div class="ai-fill-label">Describe your scenario</div>
+            <textarea class="ai-fill-textarea" id="ai-fill-attributionRequired" placeholder="e.g., I want credit for my research data, or Attribution is not important for this public dataset"></textarea>
+            <button class="ai-fill-button">
+              <span class="ai-fill-icon">🤖</span>
+              Let AI Fill for Me
+            </button>
+          </div>
+        </div>
+
+        <div class="form-group" id="attributionTextContainer" style="display: none;">
+          <label for="attributionText">What should be attributed?</label>
+          <div class="field-description">Specify what content, source, or credit should be included in attribution</div>
+          <textarea id="attributionText" rows="2" placeholder="e.g., 'Data provided by [Your Name/Company]', 'Source: [URL]', etc."></textarea>
+          <span class="tooltip" data-tooltip="Specify what content, source, or credit should be included in attribution">ℹ️</span>
+          <div class="ai-fill-container">
+            <div class="ai-fill-label">Describe your scenario</div>
+            <textarea class="ai-fill-textarea" id="ai-fill-attributionText" placeholder="e.g., I want people to credit "Tech Research Lab" when using my data, or Attribution should include my website URL"></textarea>
+            <button class="ai-fill-button">
+              <span class="ai-fill-icon">🤖</span>
+              Let AI Fill for Me
+            </button>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="dataClassificationTier">Data Classification Tier</label>
+          <div class="field-description">Classification based on data sensitivity and access level</div>
+          <select id="dataClassificationTier">
+            <option value="">Select classification tier</option>
+            <option value="tier1">Tier 1 - Restricted/Highly Confidential</option>
+            <option value="tier2">Tier 2 - Confidential</option>
+            <option value="tier3">Tier 3 - Internal/Proprietary</option>
+            <option value="tier4">Tier 4 - Public</option>
+          </select>
+          <span class="tooltip" data-tooltip="Classification based on data sensitivity and access level">ℹ️</span>
+          <div class="ai-fill-container">
+            <div class="ai-fill-label">Describe your scenario</div>
+            <textarea class="ai-fill-textarea" id="ai-fill-dataClassificationTier" placeholder="e.g., I have confidential patient records with social security numbers, or I'm sharing public news articles"></textarea>
+            <button class="ai-fill-button">
+              <span class="ai-fill-icon">🤖</span>
+              Let AI Fill for Me
+            </button>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="dataOriginLocation">Data Origin Location</label>
+          <div class="field-description">State or country this data originated in</div>
+          <input type="text" id="dataOriginLocation" placeholder="e.g., California, USA or London, UK">
+          <span class="tooltip" data-tooltip="State or country this data originated in">ℹ️</span>
+          <div class="ai-fill-container">
+            <div class="ai-fill-label">Describe your scenario</div>
+            <textarea class="ai-fill-textarea" id="ai-fill-dataOriginLocation" placeholder="e.g., My company is based in California, USA, or This data was collected from users in the European Union"></textarea>
+            <button class="ai-fill-button">
+              <span class="ai-fill-icon">🤖</span>
+              Let AI Fill for Me
+            </button>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="linkedModelsOrUses">Linked Models or Uses</label>
+          <div class="field-description">Chain of custody for every model trained on your data</div>
+          <textarea id="linkedModelsOrUses" rows="2" placeholder="e.g., GPT-4, Claude, Custom Model v1.2, etc."></textarea>
+          <span class="tooltip" data-tooltip="Chain of custody for every model trained on your data">ℹ️</span>
+          <div class="ai-fill-container">
+            <div class="ai-fill-label">Describe your scenario</div>
+            <textarea class="ai-fill-textarea" id="ai-fill-linkedModelsOrUses" placeholder="e.g., This data might be used to train language models like GPT or Claude, or No specific models yet"></textarea>
+            <button class="ai-fill-button">
+              <span class="ai-fill-icon">🤖</span>
+              Let AI Fill for Me
+            </button>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="licenseExpiry">License Expiry Date</label>
+          <div class="field-description">When this license expires (optional)</div>
+          <input type="date" id="licenseExpiry" min="">
+          <span class="tooltip" data-tooltip="When this license expires (optional)">ℹ️</span>
+          <div class="ai-fill-container">
+            <div class="ai-fill-label">Describe your scenario</div>
+            <textarea class="ai-fill-textarea" id="ai-fill-licenseExpiry" placeholder="e.g., This license should expire in 2 years, or No expiration needed"></textarea>
+            <button class="ai-fill-button">
+              <span class="ai-fill-icon">🤖</span>
+              Let AI Fill for Me
+            </button>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="dataType">Data Type</label>
+          <div class="field-description">The type of data in your dataset (multiple selection allowed)</div>
+          <div class="multiselect">
+            <button type="button" class="multiselect-button" id="dataTypeButton">
+              Select data types...
+            </button>
+            <div class="multiselect-dropdown" id="dataTypeDropdown">
+              <!-- Populated dynamically -->
+            </div>
+          </div>
+          <span class="tooltip" data-tooltip="The type of data in your dataset (multiple selection allowed)">ℹ️</span>
+          <div class="ai-fill-container">
+            <div class="ai-fill-label">Describe your scenario</div>
+            <textarea class="ai-fill-textarea" id="ai-fill-dataType" placeholder="e.g., I have blog posts and product reviews from my e-commerce site, or I'm sharing medical images and patient records"></textarea>
+            <button class="ai-fill-button">
+              <span class="ai-fill-icon">🤖</span>
+              Let AI Fill for Me
+            </button>
+          </div>
+        </div>
+
+        <div class="form-group" id="customDataTypeContainer" style="display: none;">
+          <label for="customDataType">Specify Custom Data Type</label>
+          <input type="text" id="customDataType" placeholder="Please specify your custom data type">
+        </div>
+
+        <div class="form-group">
+          <label for="numRecords">Number of Records</label>
+          <div class="field-description">Total number of records in your data</div>
+          <input type="number" id="numRecords" placeholder="e.g., 1000" min="0">
+          <span class="tooltip" data-tooltip="Total number of records in your data">ℹ️</span>
+          <div class="ai-fill-container">
+            <div class="ai-fill-label">Describe your scenario</div>
+            <textarea class="ai-fill-textarea" id="ai-fill-numRecords" placeholder="e.g., I have about 500 blog posts, or This dataset contains approximately 10,000 patient records"></textarea>
+            <button class="ai-fill-button">
+              <span class="ai-fill-icon">🤖</span>
+              Let AI Fill for Me
+            </button>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="datasetHash">Data Hash (SHA-256)</label>
+          <div class="field-description">Upload your data file to generate a cryptographic hash for integrity verification. We do not store your data.</div>
+          <input type="text" id="datasetHash" placeholder="Upload file to compute hash" readonly>
+          <input type="file" id="datasetFile" accept=".csv,.json,.txt,.xlsx,.zip" style="margin-top: 8px;">
+          <span class="tooltip" data-tooltip="Upload your data file to generate a cryptographic hash for integrity verification. We do not store your data.">ℹ️</span>
+        </div>
+
+        <div class="form-group">
+          <label>
+            <input type="checkbox" id="licenseConfirmation" required>
+            License Confirmation *
+          </label>
+          <span class="tooltip" data-tooltip="By generating this License, you acknowledge and agree to the terms of the AI Privacy License">ℹ️</span>
+        </div>
+
+        <div class="form-actions">
+          <button id="generate-button" class="btn btn-primary">
+            <span class="icon">✨</span>
+            Generate License
+          </button>
+          <button id="use-recommendations" class="btn btn-secondary hidden">
+            Use AI Recommendations
+          </button>
+        </div>
+      </div>
+
+      <div id="license-preview" class="preview hidden">
+        <h3>Generated License</h3>
+        <div id="license-content" class="license-content"></div>
+        <div class="preview-actions" id="preview-actions">
+          <button id="download-license" class="btn btn-primary">Download License</button>
+          <button id="download-enforcement" class="btn btn-secondary">Download Enforcement Guide</button>
+          <button id="copy-license" class="btn btn-secondary">Copy to Clipboard</button>
+          <button id="translate-license" class="btn btn-secondary">Translate License</button>
+        </div>
+        
+        <!-- Language Selection (hidden by default, shown when translate clicked) -->
+        <div id="language-selector" class="hidden" style="margin-top: 12px; padding: 12px; background: #f9f9f9; border-radius: 6px;">
+          <label for="target-language" style="display: block; margin-bottom: 8px; font-weight: 600;">Select Language:</label>
+          <select id="target-language" style="width: 100%; padding: 8px; border-radius: 4px;">
+            <option value="es">Spanish (Español)</option>
+            <option value="fr">French (Français)</option>
+            <option value="de">German (Deutsch)</option>
+            <option value="it">Italian (Italiano)</option>
+            <option value="pt">Portuguese (Português)</option>
+            <option value="zh">Chinese (中文)</option>
+            <option value="ja">Japanese (日本語)</option>
+            <option value="ko">Korean (한국어)</option>
+            <option value="hi">Hindi (हिंदी)</option>
+          </select>
+          <button id="do-translate" class="btn btn-primary" style="margin-top: 8px; width: 100%;">Translate</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Learn Tab -->
+    <div id="learn-tab" class="tab-content">
+      <div class="education-content">
+        <div class="edu-section">
+          <h3>Sensitivity Level Definitions</h3>
+          <div id="sensitivity-definitions"></div>
+        </div>
+        
+        <div class="edu-section">
+          <h3>Data Classification Tiers</h3>
+          <div id="classification-tiers"></div>
+        </div>
+
+        <div class="edu-section">
+          <h3>Permitted Model Types</h3>
+          <div id="model-types"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="popup.js"></script>
+</body>
+</html>
+
